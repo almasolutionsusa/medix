@@ -1,0 +1,6 @@
+framework module vhECGTrendModule {
+  umbrella header "vhECGTrendModule-umbrella.h"
+
+  export *
+  module * { export * }
+}

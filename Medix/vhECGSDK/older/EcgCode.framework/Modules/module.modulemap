@@ -1,0 +1,6 @@
+framework module EcgCode {
+  umbrella header "EcgCode.h"
+
+  export *
+  module * { export * }
+}

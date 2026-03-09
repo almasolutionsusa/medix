@@ -23,15 +23,77 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		BF0C4BFA2DB098AE00CA0530 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		BF0C4B962DB0948000CA0530 /* Medix.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Medix.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BF0C4BA82DB0948100CA0530 /* MedixTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MedixTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BF0C4BB22DB0948100CA0530 /* MedixUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MedixUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		BF442F5D2DE6B2210086DDA0 /* Exceptions for "Medix" folder in "Medix" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = BF0C4B952DB0948000CA0530 /* Medix */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+		BF442EFB2DE6A55B0086DDA0 /* Exceptions for "Medix" folder in "Embed Frameworks" phase from "Medix" target */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			attributesByRelativePath = {
+				vhECGSDK/iCV200BLE.xcframework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
+				vhECGSDK/older/EcgCode.framework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
+				vhECGSDK/vhECGCodes.xcframework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
+				vhECGSDK/vhECGSDKAnalysis.xcframework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
+				vhECGSDK/vhECGTrendModule.xcframework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
+				vhECGSDK/vhEcgServiceRest.xcframework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
+				vhECGSDK/vhMedicalServices.xcframework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
+				vhECGSDK/vhStressTemplLib.xcframework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
+			};
+			buildPhase = BF0C4BFA2DB098AE00CA0530 /* Embed Frameworks */;
+			membershipExceptions = (
+				vhECGSDK/iCV200BLE.xcframework,
+				vhECGSDK/older/EcgCode.framework,
+				vhECGSDK/vhECGCodes.xcframework,
+				vhECGSDK/vhECGSDKAnalysis.xcframework,
+				vhECGSDK/vhEcgServiceRest.xcframework,
+				vhECGSDK/vhECGTrendModule.xcframework,
+				vhECGSDK/vhMedicalServices.xcframework,
+				vhECGSDK/vhStressTemplLib.xcframework,
+			);
+		};
+		BF9EB4932DB888510018D5D3 /* Exceptions for "Medix" folder in "Copy Bundle Resources" phase from "Medix" target */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			buildPhase = BF0C4B942DB0948000CA0530 /* Resources */;
+			membershipExceptions = (
+				"Medix-Bridging-Header.h",
+			);
+		};
+/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		BF0C4B982DB0948000CA0530 /* Medix */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				BF442F5D2DE6B2210086DDA0 /* Exceptions for "Medix" folder in "Medix" target */,
+				BF9EB4932DB888510018D5D3 /* Exceptions for "Medix" folder in "Copy Bundle Resources" phase from "Medix" target */,
+				BF442EFB2DE6A55B0086DDA0 /* Exceptions for "Medix" folder in "Embed Frameworks" phase from "Medix" target */,
+			);
 			path = Medix;
 			sourceTree = "<group>";
 		};
@@ -78,6 +140,7 @@
 				BF0C4B982DB0948000CA0530 /* Medix */,
 				BF0C4BAB2DB0948100CA0530 /* MedixTests */,
 				BF0C4BB52DB0948100CA0530 /* MedixUITests */,
+				BFC1449B2F5B95A200CDC678 /* Frameworks */,
 				BF0C4B972DB0948000CA0530 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -92,6 +155,13 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		BFC1449B2F5B95A200CDC678 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -102,6 +172,7 @@
 				BF0C4B922DB0948000CA0530 /* Sources */,
 				BF0C4B932DB0948000CA0530 /* Frameworks */,
 				BF0C4B942DB0948000CA0530 /* Resources */,
+				BF0C4BFA2DB098AE00CA0530 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -171,7 +242,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1610;
-				LastUpgradeCheck = 1610;
+				LastUpgradeCheck = 2630;
 				TargetAttributes = {
 					BF0C4B952DB0948000CA0530 = {
 						CreatedOnToolsVersion = 16.1;
@@ -304,6 +375,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = UV8KGRK5GX;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -327,6 +399,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -367,6 +440,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = UV8KGRK5GX;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -383,6 +457,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -396,22 +471,38 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Medix/Preview Content\"";
-				DEVELOPMENT_TEAM = UV8KGRK5GX;
 				ENABLE_PREVIEWS = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Medix/vhECGSDK/**",
+					"$(PROJECT_DIR)/Medix/vhECGSDK",
+					"$(PROJECT_DIR)/Medix/vhECGSDK/older",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/Medix/vhECGSDK/**";
+				INFOPLIST_FILE = Medix/Info.plist;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "vhECG Demo need receive ECG signal from iCV200BLE by Bluetooth.";
+				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "vhECG Demo need receive ECG signal from iCV200BLE by Bluetooth.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIStatusBarHidden = NO;
+				INFOPLIST_KEY_UIStatusBarStyle = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Medix/vhECGSDK/**",
+					"$(PROJECT_DIR)/Medix/vhECGSDK",
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ndrzhr.Medix;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "Medix/Medix-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -425,22 +516,38 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Medix/Preview Content\"";
-				DEVELOPMENT_TEAM = UV8KGRK5GX;
 				ENABLE_PREVIEWS = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Medix/vhECGSDK/**",
+					"$(PROJECT_DIR)/Medix/vhECGSDK",
+					"$(PROJECT_DIR)/Medix/vhECGSDK/older",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/Medix/vhECGSDK/**";
+				INFOPLIST_FILE = Medix/Info.plist;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "vhECG Demo need receive ECG signal from iCV200BLE by Bluetooth.";
+				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "vhECG Demo need receive ECG signal from iCV200BLE by Bluetooth.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIStatusBarHidden = NO;
+				INFOPLIST_KEY_UIStatusBarStyle = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Medix/vhECGSDK/**",
+					"$(PROJECT_DIR)/Medix/vhECGSDK",
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ndrzhr.Medix;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "Medix/Medix-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -452,7 +559,6 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = UV8KGRK5GX;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
 				MARKETING_VERSION = 1.0;
@@ -471,7 +577,6 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = UV8KGRK5GX;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
 				MARKETING_VERSION = 1.0;
@@ -489,7 +594,6 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = UV8KGRK5GX;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ndrzhr.MedixUITests;
@@ -506,7 +610,6 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = UV8KGRK5GX;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ndrzhr.MedixUITests;

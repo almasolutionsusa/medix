@@ -10,23 +10,41 @@ import SwiftData
 
 @main
 struct MedixApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+//    @StateObject private var bluetoothManager = BluetoothManager()
+    
+    @StateObject private var bt = BluetoothManager()
+    @StateObject private var themeManager = ThemeManager()
 
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
+       var body: some Scene {
+           WindowGroup {
+               NavigationStack {
+                   DashboardView()
+               }
+               .environmentObject(bt)
+               .environmentObject(themeManager)
+               .modelContainer(container)
+               .onAppear {
+                   themeManager.applyStoredFilters()
+               }
+
+//               DeviceListView()
+//                   .environmentObject(bt)
+           }
+       }
+
+    private let container: ModelContainer = {
+        let schema = Schema([PatientModel.self, ECGRecording.self])
+        // you can add more model types here if needed
+        return try! ModelContainer(for: schema)
     }()
 
-    var body: some Scene {
-        WindowGroup {
-            ContentView()
-        }
-        .modelContainer(sharedModelContainer)
-    }
+//    var body: some Scene {
+//        WindowGroup {
+//            NavigationStack {
+//                DashboardView()
+//            }
+////            .environmentObject(bluetoothManager)
+//            .modelContainer(container)
+//        }
+//    }
 }
