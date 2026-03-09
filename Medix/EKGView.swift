@@ -50,18 +50,11 @@ struct EKGView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
+                let shortSide = min(geometry.size.width, geometry.size.height)
+
                 VStack(spacing: 0) {
                     // Top Bar
                     HStack(spacing: 10) {
-                        // Connection status dot
-                        Button {
-                            showDeviceList = true
-                        } label: {
-                            Circle()
-                                .fill(bt.isConnected ? theme.statusPositive : theme.statusError)
-                                .frame(width: 10, height: 10)
-                        }
-
                         Button(action: {
                             presentationMode.wrappedValue.dismiss()
                         }) {
@@ -82,8 +75,31 @@ struct EKGView: View {
                         }
 
                         Spacer()
+
+                        // Heart rate indicator
+                        if bt.isConnected && bt.heartRate > 0 {
+                            HStack(spacing: 4) {
+                                Image(systemName: "heart.fill")
+                                    .font(.caption2)
+                                    .foregroundColor(theme.statusError)
+                                Text("\(bt.heartRate) bpm")
+                                    .font(.caption)
+                                    .fontWeight(.semibold)
+                            }
+                        }
+
+                        // Connection status dot – centered over layout button
+                        Button {
+                            showDeviceList = true
+                        } label: {
+                            Circle()
+                                .fill(bt.isConnected ? theme.statusPositive : theme.statusError)
+                                .frame(width: 10, height: 10)
+                                .frame(width: min(shortSide * 0.15, 60))
+                        }
                     }
-                    .padding(.horizontal)
+                    .padding(.leading)
+                    .padding(.trailing, 16)
                     .frame(height: 44)
                     .background(theme.surface)
 
@@ -113,6 +129,8 @@ struct EKGView: View {
 
                 // Floating recording controls – bottom trailing
                 VStack(spacing: 8) {
+                    let buttonWidth: CGFloat = shortSide * 0.30
+
                     if !isRecording {
                         HStack(spacing: 4) {
                             ForEach(RecordDuration.allCases) { duration in
@@ -123,74 +141,61 @@ struct EKGView: View {
                                         .font(.caption)
                                         .fontWeight(.semibold)
                                         .foregroundColor(recordDuration == duration ? theme.textOnAccent : theme.primaryText)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
+                                        .frame(width: (buttonWidth - 12) /  4)
+                                        .padding(.vertical, 12)
                                         .background(
-                                            RoundedRectangle(cornerRadius: 14)
+                                            RoundedRectangle(cornerRadius: 6)
                                                 .fill(recordDuration == duration ? theme.accent : theme.surface)
                                         )
                                 }
                             }
                         }
+                    }
 
-                        Button(action: {
-                            withAnimation { startRecording() }
-                        }) {
-                            HStack(spacing: 6) {
-                                Image(systemName: "record.circle.fill")
-                                    .font(.title3)
+                    Button(action: {
+                        if isRecording {
+                            withAnimation(.easeInOut(duration: 0.5)) { stopRecording() }
+                        } else {
+                            withAnimation(.easeInOut(duration: 0.5)) { startRecording() }
+                        }
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: isRecording ? "stop.fill" : "record.circle.fill")
+                                .font(.title3)
+                            if isRecording, let _ = recordDuration.seconds {
+                                Text("\(recordingTimeRemaining)")
+                                    .fontWeight(.bold)
+                            } else if !isRecording {
                                 Text("Record")
                                     .fontWeight(.bold)
                             }
-                            .foregroundColor(theme.textOnAccent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 20)
-                            .background(
-                                RoundedRectangle(cornerRadius: 14)
-                                    .fill(selectedPatient == nil ? theme.secondaryText : theme.accent)
-                            )
-                            .shadow(color: theme.background.opacity(0.3), radius: 4, x: 0, y: 2)
                         }
-                        .disabled(selectedPatient == nil)
-                    } else {
-                        // Recording active – compact stop button matching floating button size
-                        Button(action: {
-                            withAnimation { stopRecording() }
-                        }) {
-                            ZStack {
-                                Image(systemName: "stop.fill")
-                                    .font(.title3)
-                                    .foregroundColor(theme.textOnAccent)
-                                if let _ = recordDuration.seconds {
-                                    Text("\(recordingTimeRemaining)")
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundColor(theme.textOnAccent)
-                                        .offset(y: 16)
-                                }
-                            }
-                            .frame(width: 48, height: 48)
-                            .background(
-                                RoundedRectangle(cornerRadius: 14)
-                                    .fill(theme.statusError)
-                            )
-                            .shadow(color: theme.background.opacity(0.3), radius: 4, x: 0, y: 2)
-                        }
+                        .foregroundColor(theme.textOnAccent)
+                        .frame(width: isRecording ? buttonWidth * 0.5 : buttonWidth)
+                        .padding(.vertical, 20)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14)
+                                .fill(isRecording ? theme.statusError : (selectedPatient == nil ? theme.secondaryText : theme.accent))
+                        )
+                        .shadow(color: theme.background.opacity(0.3), radius: 4, x: 0, y: 2)
                     }
+                    .disabled(!isRecording && selectedPatient == nil)
                 }
-                .fixedSize(horizontal: true, vertical: true)
                 .padding(16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
 
                 // Floating action buttons – right side
                 VStack(spacing: 12) {
                     // Lead layout picker
+                    let floatingBtnSize = min(shortSide * 0.15, 60)
+
                     Button {
                         withAnimation { showLeadPicker.toggle() }
                     } label: {
                         Image(systemName: "square.grid.3x3")
                             .font(.title3)
                             .foregroundColor(theme.textOnAccent)
-                            .frame(width: 48, height: 48)
+                            .frame(width: floatingBtnSize, height: floatingBtnSize)
                             .background(
                                 RoundedRectangle(cornerRadius: 14)
                                     .fill(theme.accent)
@@ -209,7 +214,7 @@ struct EKGView: View {
                                         .font(.caption)
                                         .fontWeight(.bold)
                                         .foregroundColor(leadLayout == option ? theme.textOnAccent : theme.primaryText)
-                                        .frame(width: 48, height: 36)
+                                        .frame(width: floatingBtnSize, height: floatingBtnSize * 0.75)
                                         .background(
                                             RoundedRectangle(cornerRadius: 10)
                                                 .fill(leadLayout == option ? theme.accent : theme.surface)
@@ -221,34 +226,34 @@ struct EKGView: View {
                     }
 
                     // Export button
-                    Button {
-                        print("Export tapped")
-                    } label: {
-                        Image(systemName: "square.and.arrow.up")
-                            .font(.title3)
-                            .foregroundColor(theme.textOnAccent)
-                            .frame(width: 48, height: 48)
-                            .background(
-                                RoundedRectangle(cornerRadius: 14)
-                                    .fill(theme.secondary)
-                            )
-                            .shadow(color: theme.background.opacity(0.3), radius: 4, x: 0, y: 2)
-                    }
+//                    Button {
+//                        print("Export tapped")
+//                    } label: {
+//                        Image(systemName: "square.and.arrow.up")
+//                            .font(.title3)
+//                            .foregroundColor(theme.textOnAccent)
+//                            .frame(width: 48, height: 48)
+//                            .background(
+//                                RoundedRectangle(cornerRadius: 14)
+//                                    .fill(theme.secondary)
+//                            )
+//                            .shadow(color: theme.background.opacity(0.3), radius: 4, x: 0, y: 2)
+//                    }
 
                     // Analyze button
-                    Button {
-                        print("Analyze tapped")
-                    } label: {
-                        Image(systemName: "waveform.path.ecg.rectangle")
-                            .font(.title3)
-                            .foregroundColor(theme.textOnAccent)
-                            .frame(width: 48, height: 48)
-                            .background(
-                                RoundedRectangle(cornerRadius: 14)
-                                    .fill(theme.surface)
-                            )
-                            .shadow(color: theme.background.opacity(0.3), radius: 4, x: 0, y: 2)
-                    }
+//                    Button {
+//                        print("Analyze tapped")
+//                    } label: {
+//                        Image(systemName: "waveform.path.ecg.rectangle")
+//                            .font(.title3)
+//                            .foregroundColor(theme.textOnAccent)
+//                            .frame(width: 48, height: 48)
+//                            .background(
+//                                RoundedRectangle(cornerRadius: 14)
+//                                    .fill(theme.surface)
+//                            )
+//                            .shadow(color: theme.background.opacity(0.3), radius: 4, x: 0, y: 2)
+//                    }
                 }
                 .padding(.trailing, 16)
                 .padding(.top, 60)
