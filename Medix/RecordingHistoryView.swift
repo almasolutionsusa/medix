@@ -61,13 +61,53 @@ struct RecordingRow: View {
                         .font(.caption2)
                         .foregroundColor(theme.captionText)
                 }
+
+                // Analysis summary
+                if recording.analysisSucceeded == true {
+                    HStack(spacing: 8) {
+                        if let hr = recording.analysisHeartRate, !hr.isEmpty {
+                            Label("\(hr) bpm", systemImage: "heart.fill")
+                                .font(.caption2)
+                                .foregroundColor(theme.statusError)
+                        }
+                        if let qrs = recording.analysisQRSDuration, !qrs.isEmpty {
+                            Text("QRS: \(qrs)ms")
+                                .font(.caption2)
+                                .foregroundColor(theme.captionText)
+                        }
+                        if let qtc = recording.analysisQTc, !qtc.isEmpty {
+                            Text("QTc: \(qtc)ms")
+                                .font(.caption2)
+                                .foregroundColor(theme.captionText)
+                        }
+                    }
+
+                    if let interpretation = recording.analysisInterpretation,
+                       !interpretation.isEmpty {
+                        Text(interpretation)
+                            .font(.caption2)
+                            .foregroundColor(theme.secondaryText)
+                            .lineLimit(2)
+                    }
+                } else if recording.analysisPerformed == true {
+                    Text("Analysis unavailable")
+                        .font(.caption2)
+                        .foregroundColor(theme.captionText)
+                }
             }
 
             Spacer()
 
-            Image(systemName: recording.uploaded ? "checkmark.icloud.fill" : "icloud.slash")
-                .foregroundColor(recording.uploaded ? theme.statusPositive : theme.statusWarning)
-                .font(.title3)
+            VStack(spacing: 4) {
+                if recording.analysisSucceeded == true {
+                    Image(systemName: "waveform.path.ecg")
+                        .foregroundColor(theme.statusPositive)
+                        .font(.caption)
+                }
+                Image(systemName: recording.uploaded ? "checkmark.icloud.fill" : "icloud.slash")
+                    .foregroundColor(recording.uploaded ? theme.statusPositive : theme.statusWarning)
+                    .font(.title3)
+            }
         }
         .padding(.vertical, 4)
     }

@@ -12,6 +12,16 @@ final class ECGRecording: Identifiable {
     var pdfFilePath: String
     var uploaded: Bool
 
+    // Analysis fields (optional for backward compatibility)
+    var analysisHeartRate: String?
+    var analysisQRSDuration: String?
+    var analysisPRInterval: String?
+    var analysisQTc: String?
+    var analysisQRSAxis: String?
+    var analysisInterpretation: String?
+    var analysisPerformed: Bool?
+    var analysisSucceeded: Bool?
+
     init(
         id: UUID = UUID(),
         patientMRN: String,
@@ -20,7 +30,15 @@ final class ECGRecording: Identifiable {
         recordingDate: Date,
         durationSeconds: Int?,
         pdfFilePath: String,
-        uploaded: Bool = false
+        uploaded: Bool = false,
+        analysisHeartRate: String? = nil,
+        analysisQRSDuration: String? = nil,
+        analysisPRInterval: String? = nil,
+        analysisQTc: String? = nil,
+        analysisQRSAxis: String? = nil,
+        analysisInterpretation: String? = nil,
+        analysisPerformed: Bool? = false,
+        analysisSucceeded: Bool? = false
     ) {
         self.id = id
         self.patientMRN = patientMRN
@@ -30,5 +48,13 @@ final class ECGRecording: Identifiable {
         self.durationSeconds = durationSeconds
         self.pdfFilePath = pdfFilePath
         self.uploaded = uploaded
+        self.analysisHeartRate = analysisHeartRate
+        self.analysisQRSDuration = analysisQRSDuration
+        self.analysisPRInterval = analysisPRInterval
+        self.analysisQTc = analysisQTc
+        self.analysisQRSAxis = analysisQRSAxis
+        self.analysisInterpretation = analysisInterpretation
+        self.analysisPerformed = analysisPerformed
+        self.analysisSucceeded = analysisSucceeded
     }
 }

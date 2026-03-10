@@ -14,28 +14,44 @@ struct MedixApp: App {
     
     @StateObject private var bt = BluetoothManager()
     @StateObject private var themeManager = ThemeManager()
+    @StateObject private var authManager = AuthManager()
 
        var body: some Scene {
            WindowGroup {
-               NavigationStack {
-                   DashboardView()
+               Group {
+                   if authManager.isAuthenticated {
+                       NavigationStack {
+                           DashboardView()
+                       }
+                       .environmentObject(bt)
+                   } else {
+                       LoginView()
+                   }
                }
-               .environmentObject(bt)
                .environmentObject(themeManager)
+               .environmentObject(authManager)
                .modelContainer(container)
                .onAppear {
                    themeManager.applyStoredFilters()
+                   authManager.checkExistingSession()
                }
-
-//               DeviceListView()
-//                   .environmentObject(bt)
            }
        }
 
     private let container: ModelContainer = {
         let schema = Schema([PatientModel.self, ECGRecording.self])
-        // you can add more model types here if needed
-        return try! ModelContainer(for: schema)
+        let config = ModelConfiguration(schema: schema)
+        do {
+            return try ModelContainer(for: schema, configurations: [config])
+        } catch {
+            // Migration failed — delete corrupt store and retry
+            let fm = FileManager.default
+            let storeURL = config.url
+            try? fm.removeItem(at: storeURL)
+            try? fm.removeItem(at: storeURL.appendingPathExtension("wal"))
+            try? fm.removeItem(at: storeURL.appendingPathExtension("shm"))
+            return try! ModelContainer(for: schema, configurations: [config])
+        }
     }()
 
 //    var body: some Scene {

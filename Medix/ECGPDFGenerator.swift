@@ -40,7 +40,8 @@ struct ECGPDFGenerator {
     /// Returns the relative file path within Documents, or nil on failure.
     static func generatePDF(
         ecgData: [[NSNumber]],
-        info: RecordingInfo
+        info: RecordingInfo,
+        analysisResult: ECGAnalysisResult? = nil
     ) -> String? {
         guard ecgData.count == 12 else { return nil }
         let sampleCount = ecgData[0].count
@@ -63,11 +64,13 @@ struct ECGPDFGenerator {
         let totalSeconds = CGFloat(sampleCount) / CGFloat(info.samplingRate)
         // Fixed: 10 seconds per page
         let secondsPerPage: CGFloat = 10.0
-        let totalPages = max(1, Int(ceil(totalSeconds / secondsPerPage)))
+        let tracePages = max(1, Int(ceil(totalSeconds / secondsPerPage)))
+        let hasAnalysisPage = analysisResult?.succeeded == true
+        let totalPages = tracePages + (hasAnalysisPage ? 1 : 0)
 
         let samplesPerPage = Int(secondsPerPage * CGFloat(info.samplingRate))
 
-        for page in 0..<totalPages {
+        for page in 0..<tracePages {
             UIGraphicsBeginPDFPage()
 
             guard let context = UIGraphicsGetCurrentContext() else { continue }
@@ -106,6 +109,21 @@ struct ECGPDFGenerator {
 
             // Footer
             drawFooter(info: info, in: pageRect, context: context)
+        }
+
+        // Analysis summary page (after all trace pages)
+        if let analysis = analysisResult, analysis.succeeded {
+            UIGraphicsBeginPDFPage()
+            if let context = UIGraphicsGetCurrentContext() {
+                drawAnalysisSummaryPage(
+                    analysis: analysis,
+                    info: info,
+                    in: pageRect,
+                    page: totalPages,
+                    totalPages: totalPages,
+                    context: context
+                )
+            }
         }
 
         UIGraphicsEndPDFContext()
@@ -744,6 +762,161 @@ struct ECGPDFGenerator {
         context.addLine(to: CGPoint(x: startX + calFlatBefore + calHold, y: baselineY))
         context.addLine(to: CGPoint(x: startX + calFlatBefore + calHold + calFlatAfter, y: baselineY))
         context.strokePath()
+    }
+
+    // MARK: - Analysis Summary Page
+
+    private static func drawAnalysisSummaryPage(
+        analysis: ECGAnalysisResult,
+        info: RecordingInfo,
+        in pageRect: CGRect,
+        page: Int,
+        totalPages: Int,
+        context: CGContext
+    ) {
+        let headerBottom = drawHeader(info: info, in: pageRect, page: page, totalPages: totalPages)
+
+        let sectionFont = UIFont.boldSystemFont(ofSize: 12)
+        let sectionAttrs: [NSAttributedString.Key: Any] = [.font: sectionFont]
+        let labelFont = UIFont.systemFont(ofSize: 9)
+        let labelAttrs: [NSAttributedString.Key: Any] = [.font: labelFont, .foregroundColor: UIColor.darkGray]
+        let valueFont = UIFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold)
+        let valueAttrs: [NSAttributedString.Key: Any] = [.font: valueFont]
+        let subheadFont = UIFont.boldSystemFont(ofSize: 10)
+        let subheadAttrs: [NSAttributedString.Key: Any] = [.font: subheadFont]
+
+        var y = headerBottom + 6
+
+        // Title
+        ("ECG Analysis Summary" as NSString).draw(at: CGPoint(x: margin, y: y), withAttributes: sectionAttrs)
+        y += 18
+
+        // Separator
+        context.setStrokeColor(UIColor.gray.cgColor)
+        context.setLineWidth(0.3)
+        context.move(to: CGPoint(x: margin, y: y))
+        context.addLine(to: CGPoint(x: pageRect.width - margin, y: y))
+        context.strokePath()
+        y += 8
+
+        // Two-column layout
+        let leftColX = margin
+        let rightColX = pageRect.width * 0.55
+        let rowHeight: CGFloat = 14
+
+        // Left column: Measurements
+        var leftY = y
+        ("MEASUREMENTS" as NSString).draw(at: CGPoint(x: leftColX, y: leftY), withAttributes: subheadAttrs)
+        leftY += 16
+
+        let measurements: [(String, String, String)] = [
+            ("HR", analysis.heartRate, "bpm"),
+            ("RR", analysis.rrInterval, "ms"),
+            ("P dur", analysis.pDuration, "ms"),
+            ("PR", analysis.prInterval, "ms"),
+            ("QRS", analysis.qrsDuration, "ms"),
+            ("QT", analysis.qtInterval, "ms"),
+            ("QTc", analysis.qtCorrected, "ms"),
+            ("QTcF", analysis.qtCorrectedF, "ms"),
+            ("QTd", analysis.qtDispersion, "ms"),
+        ]
+
+        let subColWidth: CGFloat = (rightColX - leftColX - 20) / 2
+        for (i, (label, value, unit)) in measurements.enumerated() {
+            guard !value.isEmpty else { continue }
+            let col = i % 2
+            let row = i / 2
+            let x = leftColX + CGFloat(col) * subColWidth
+            let rowY = leftY + CGFloat(row) * rowHeight
+
+            ("\(label):" as NSString).draw(at: CGPoint(x: x, y: rowY), withAttributes: labelAttrs)
+            ("\(value) \(unit)" as NSString).draw(at: CGPoint(x: x + 40, y: rowY), withAttributes: valueAttrs)
+        }
+
+        // Right column: Axes
+        var rightY = y
+        ("AXIS" as NSString).draw(at: CGPoint(x: rightColX, y: rightY), withAttributes: subheadAttrs)
+        rightY += 16
+
+        let axes: [(String, String)] = [
+            ("P Axis", analysis.pAxis),
+            ("QRS Axis", analysis.qrsAxis),
+            ("T Axis", analysis.tAxis),
+        ]
+        for (label, value) in axes {
+            guard !value.isEmpty else { continue }
+            ("\(label):" as NSString).draw(at: CGPoint(x: rightColX, y: rightY), withAttributes: labelAttrs)
+            ("\(value)°" as NSString).draw(at: CGPoint(x: rightColX + 60, y: rightY), withAttributes: valueAttrs)
+            rightY += rowHeight
+        }
+
+        rightY += 8
+        ("VOLTAGE" as NSString).draw(at: CGPoint(x: rightColX, y: rightY), withAttributes: subheadAttrs)
+        rightY += 16
+
+        let voltages: [(String, String)] = [
+            ("RV1", analysis.rv1), ("SV1", analysis.sv1),
+            ("RV5", analysis.rv5), ("SV5", analysis.sv5),
+        ]
+        for (i, (label, value)) in voltages.enumerated() {
+            guard !value.isEmpty else { continue }
+            let col = i % 2
+            let row = i / 2
+            let x = rightColX + CGFloat(col) * 100
+            let rowY = rightY + CGFloat(row) * rowHeight
+            ("\(label): \(value) mV" as NSString).draw(at: CGPoint(x: x, y: rowY), withAttributes: labelAttrs)
+        }
+
+        // Interpretation section
+        let measurementRows = CGFloat((measurements.count + 1) / 2)
+        let interpY = max(leftY + measurementRows * rowHeight + 12, rightY + 40)
+
+        // Separator
+        context.setStrokeColor(UIColor.gray.cgColor)
+        context.setLineWidth(0.3)
+        context.move(to: CGPoint(x: margin, y: interpY))
+        context.addLine(to: CGPoint(x: pageRect.width - margin, y: interpY))
+        context.strokePath()
+
+        var iy = interpY + 8
+        ("INTERPRETATION" as NSString).draw(at: CGPoint(x: margin, y: iy), withAttributes: subheadAttrs)
+        iy += 16
+
+        // Interpretation text in a bordered box
+        let boxX = margin
+        let boxWidth = pageRect.width - 2 * margin
+        let boxHeight: CGFloat = 160
+
+        // Border
+        context.setStrokeColor(UIColor.lightGray.cgColor)
+        context.setLineWidth(0.5)
+        context.stroke(CGRect(x: boxX, y: iy, width: boxWidth, height: boxHeight))
+
+        // Text inside box
+        let interpText = analysis.interpretationText.isEmpty
+            ? "No interpretation available."
+            : analysis.interpretationText
+        let interpAttrs: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: 10),
+            .foregroundColor: UIColor.darkGray
+        ]
+        let interpRect = CGRect(x: boxX + 6, y: iy + 4, width: boxWidth - 12, height: boxHeight - 8)
+        (interpText as NSString).draw(in: interpRect, withAttributes: interpAttrs)
+
+        iy += boxHeight + 8
+
+        // Minnesota codes (if present)
+        if !analysis.minnesotaCodes.isEmpty {
+            let mnText = "Minnesota Codes: \(analysis.minnesotaCodes.joined(separator: ", "))"
+            let mnAttrs: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 8),
+                .foregroundColor: UIColor.gray
+            ]
+            (mnText as NSString).draw(at: CGPoint(x: margin, y: iy), withAttributes: mnAttrs)
+        }
+
+        // Footer
+        drawFooter(info: info, in: pageRect, context: context)
     }
 
     // MARK: - Footer

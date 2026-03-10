@@ -15,9 +15,21 @@ enum RecordDuration: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Seconds shown in UI / used for the recording label.
     var seconds: Int? {
         switch self {
         case .ten: return 10
+        case .thirty: return 30
+        case .sixty: return 60
+        case .infinite: return nil
+        }
+    }
+
+    /// Actual capture time — adds 1s buffer for the 10s option
+    /// so the last 10s always meet the analysis minimum.
+    var captureSeconds: Int? {
+        switch self {
+        case .ten: return 11
         case .thirty: return 30
         case .sixty: return 60
         case .infinite: return nil
@@ -39,6 +51,7 @@ struct EKGView: View {
     @State private var recordDuration: RecordDuration = .ten
     @State private var isRecording = false
     @State private var recordingTimeRemaining: Int = 0
+    @State private var recordingElapsed: Int = 0
     @State private var recordingTimer: Timer?
     @Environment(\.modelContext) private var modelContext
     @State private var showSaveError = false
@@ -141,7 +154,7 @@ struct EKGView: View {
                                         .font(.caption)
                                         .fontWeight(.semibold)
                                         .foregroundColor(recordDuration == duration ? theme.textOnAccent : theme.primaryText)
-                                        .frame(width: (buttonWidth - 12) /  4)
+                                        .frame(width: (buttonWidth - 12) / 4)
                                         .padding(.vertical, 12)
                                         .background(
                                             RoundedRectangle(cornerRadius: 6)
@@ -165,21 +178,32 @@ struct EKGView: View {
                             if isRecording, let _ = recordDuration.seconds {
                                 Text("\(recordingTimeRemaining)")
                                     .fontWeight(.bold)
+                            } else if isRecording, recordDuration == .infinite {
+                                // Infinite mode: show elapsed, indicate minimum
+                                if recordingElapsed < minimumRecordingSeconds {
+                                    Text("min \(minimumRecordingSeconds - recordingElapsed)s")
+                                        .fontWeight(.bold)
+                                } else {
+                                    Text("\(recordingElapsed)s")
+                                        .fontWeight(.bold)
+                                }
                             } else if !isRecording {
                                 Text("Record")
                                     .fontWeight(.bold)
                             }
                         }
                         .foregroundColor(theme.textOnAccent)
-                        .frame(width: isRecording ? buttonWidth * 0.5 : buttonWidth)
+                        .frame(width: isRecording ? buttonWidth * 0.6 : buttonWidth)
                         .padding(.vertical, 20)
                         .background(
                             RoundedRectangle(cornerRadius: 14)
-                                .fill(isRecording ? theme.statusError : (selectedPatient == nil ? theme.secondaryText : theme.accent))
+                                .fill(isRecording
+                                    ? theme.statusError
+                                    : (selectedPatient == nil ? theme.secondaryText : theme.accent))
                         )
                         .shadow(color: theme.background.opacity(0.3), radius: 4, x: 0, y: 2)
                     }
-                    .disabled(!isRecording && selectedPatient == nil)
+                    .disabled(isRecording ? !canStopRecording : selectedPatient == nil)
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -357,46 +381,88 @@ struct EKGView: View {
         Calendar.current.dateComponents([.year], from: dob, to: Date()).year ?? 0
     }
 
+    /// Minimum seconds of recorded data before manual stop is allowed.
+    private let minimumRecordingSeconds = 10
+
+    /// Whether enough data has been captured to allow stopping.
+    private var canStopRecording: Bool {
+        recordingElapsed >= minimumRecordingSeconds
+    }
+
     private func startRecording() {
         guard selectedPatient != nil else { return }
 
         isRecording = true
+        recordingElapsed = 0
         recordingTimer?.invalidate()
         ECGViewManager.shared.startBuffering()
 
-        if let seconds = recordDuration.seconds {
-            recordingTimeRemaining = seconds
+        if let captureTime = recordDuration.captureSeconds,
+           let displayTime = recordDuration.seconds {
+            // For 10s: captureTime=11, displayTime=10.
+            // The extra second is a silent buffer at the start.
+            recordingTimeRemaining = displayTime
+            var ticksLeft = captureTime
             recordingTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { timer in
-                if recordingTimeRemaining > 1 {
-                    recordingTimeRemaining -= 1
-                } else {
+                recordingElapsed += 1
+                ticksLeft -= 1
+                // Only decrement the visible countdown after the buffer ticks
+                let bufferTicks = captureTime - displayTime
+                if recordingElapsed > bufferTicks {
+                    recordingTimeRemaining = max(ticksLeft, 0)
+                }
+                if ticksLeft <= 0 {
                     stopRecording()
                 }
+            }
+        } else {
+            // Infinite mode — track elapsed seconds
+            recordingTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { timer in
+                recordingElapsed += 1
             }
         }
     }
 
     private func stopRecording() {
+        let selectedDuration = recordDuration
         isRecording = false
         recordingTimer?.invalidate()
         recordingTimer = nil
         recordingTimeRemaining = 0
+        recordingElapsed = 0
 
-        let ecgData = ECGViewManager.shared.stopBuffering()
+        let rawData = ECGViewManager.shared.stopBuffering()
 
         if bt.isDemoMode {
             showDemoAlert = true
             return
         }
 
-        guard let ecgData = ecgData,
+        guard let rawData = rawData,
               let patient = selectedPatient else {
             return
         }
 
         let recordingDate = Date()
-        let durationSeconds = recordDuration.seconds
+        let durationSeconds = selectedDuration.seconds
         let samplingRate = bt.samplingRate
+
+        // Trim to the last N seconds when capture time exceeds display time
+        // (e.g. 10s option captures 11s, we keep the last 10s)
+        let ecgData: [[NSNumber]]
+        if let displaySeconds = selectedDuration.seconds,
+           let captureSeconds = selectedDuration.captureSeconds,
+           captureSeconds > displaySeconds {
+            let samplesToKeep = displaySeconds * samplingRate
+            ecgData = rawData.map { lead in
+                if lead.count > samplesToKeep {
+                    return Array(lead.suffix(samplesToKeep))
+                }
+                return lead
+            }
+        } else {
+            ecgData = rawData
+        }
 
         let heartRate = bt.heartRate
 
@@ -423,8 +489,28 @@ struct EKGView: View {
             emgFilter: theme.emgFilter
         )
 
+        let patientAge = Calendar.current.dateComponents(
+            [.year], from: patient.dateOfBirth, to: Date()
+        ).year ?? 0
+        let patientGender = patient.gender
+        let includeMinnesotaCodes = theme.minnesotaCodeEnabled
+
         DispatchQueue.global(qos: .userInitiated).async {
-            let relativePath = ECGPDFGenerator.generatePDF(ecgData: ecgData, info: info)
+            // Run ECG analysis
+            let analysisResult = ECGAnalysisService.analyze(
+                ecgData: ecgData,
+                samplingRate: samplingRate,
+                patientAge: patientAge,
+                patientGender: patientGender,
+                includeMinnesotaCodes: includeMinnesotaCodes
+            )
+
+            // Generate PDF with analysis results
+            let relativePath = ECGPDFGenerator.generatePDF(
+                ecgData: ecgData,
+                info: info,
+                analysisResult: analysisResult
+            )
 
             DispatchQueue.main.async {
                 guard let path = relativePath else {
@@ -440,7 +526,15 @@ struct EKGView: View {
                     recordingDate: recordingDate,
                     durationSeconds: durationSeconds,
                     pdfFilePath: path,
-                    uploaded: false
+                    uploaded: false,
+                    analysisHeartRate: analysisResult.succeeded ? analysisResult.heartRate : nil,
+                    analysisQRSDuration: analysisResult.succeeded ? analysisResult.qrsDuration : nil,
+                    analysisPRInterval: analysisResult.succeeded ? analysisResult.prInterval : nil,
+                    analysisQTc: analysisResult.succeeded ? analysisResult.qtCorrected : nil,
+                    analysisQRSAxis: analysisResult.succeeded ? analysisResult.qrsAxis : nil,
+                    analysisInterpretation: analysisResult.succeeded ? analysisResult.interpretationText : nil,
+                    analysisPerformed: true,
+                    analysisSucceeded: analysisResult.succeeded
                 )
                 modelContext.insert(recording)
                 lastSavedRecording = recording

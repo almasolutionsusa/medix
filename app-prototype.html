@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medix – App Flow Prototype</title>
+<style>
+  :root {
+    --bg: #0B1120;
+    --surface: #162235;
+    --accent: #00E676;
+    --secondary: #FFC107;
+    --contrast: #FF5252;
+    --text: #fff;
+    --text2: rgba(255,255,255,0.7);
+    --text3: rgba(255,255,255,0.6);
+    --green: #22c55e;
+    --red: #ef4444;
+    --orange: #f97316;
+    --tile1: #FF5252;
+    --tile2: #FFC107;
+    --tile3: #00E676;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    background: #000;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  h1 {
+    font-size: 24px;
+    margin-bottom: 8px;
+    color: var(--accent);
+  }
+  .subtitle {
+    color: var(--text2);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  /* Navigation tabs */
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .nav-tab {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text2);
+    border: 1px solid rgba(255,255,255,0.1);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .nav-tab:hover { background: rgba(255,255,255,0.1); }
+  .nav-tab.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+  }
+
+  /* Screen container (iPad landscape ratio) */
+  .screen {
+    display: none;
+    width: 100%;
+    max-width: 960px;
+    background: var(--bg);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.1);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .screen.active { display: block; }
+
+  .screen-label {
+    text-align: center;
+    padding: 8px;
+    background: rgba(255,255,255,0.05);
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ==================== DASHBOARD ==================== */
+  .dashboard { padding: 20px; }
+  .dash-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .settings-icon {
+    width: 36px; height: 36px;
+    background: var(--surface);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+  }
+  .facility-name {
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .dash-tiles {
+    display: flex;
+    gap: 16px;
+  }
+  .dash-tile {
+    flex: 1;
+    border-radius: 14px;
+    padding: 16px;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .dash-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .dash-tile.ekg { background: var(--tile1); }
+  .dash-tile.patients { background: var(--tile2); color: #000; }
+  .dash-tile.history { background: var(--tile3); color: #000; }
+
+  .tile-title {
+    font-size: 22px;
+    font-weight: 800;
+  }
+  .tile-info {
+    font-size: 12px;
+    opacity: 0.8;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tile-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.2);
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .status-dot.green { background: var(--green); }
+  .status-dot.red { background: var(--red); }
+
+  /* ==================== EKG VIEW ==================== */
+  .ekg-view { display: flex; flex-direction: column; height: 520px; }
+  .ekg-topbar {
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    height: 44px;
+    background: var(--surface);
+    gap: 10px;
+    font-size: 13px;
+  }
+  .back-btn {
+    cursor: pointer;
+    font-size: 16px;
+    opacity: 0.8;
+  }
+  .patient-info { flex: 1; text-align: center; font-size: 13px; }
+  .hr-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .hr-badge .heart { color: var(--red); }
+
+  .ekg-graph {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--text3);
+    position: relative;
+    overflow: hidden;
+  }
+  /* Animated ECG grid */
+  .ekg-graph::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,230,118,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,230,118,0.08) 1px, transparent 1px),
+      linear-gradient(rgba(0,230,118,0.15) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,230,118,0.15) 1px, transparent 1px);
+    background-size: 10px 10px, 10px 10px, 50px 50px, 50px 50px;
+  }
+  .ecg-wave {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 200%;
+    height: 2px;
+    transform: translateY(-50%);
+  }
+  .ecg-wave svg {
+    width: 100%;
+    height: 120px;
+    margin-top: -60px;
+  }
+  .ecg-wave svg path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    animation: ecgScroll 4s linear infinite;
+  }
+  @keyframes ecgScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* Floating controls */
+  .ekg-controls {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .duration-picker {
+    display: flex;
+    gap: 4px;
+  }
+  .dur-btn {
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    color: var(--text);
+    background: var(--surface);
+  }
+  .dur-btn.active {
+    background: var(--accent);
+    color: #000;
+  }
+  .record-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 32px;
+    border-radius: 14px;
+    background: var(--accent);
+    color: #000;
+    font-size: 16px;
+    font-weight: 800;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .record-btn:hover { filter: brightness(1.1); }
+  .record-btn.recording {
+    background: var(--red);
+    color: #fff;
+  }
+
+  .layout-btn {
+    position: absolute;
+    top: 60px;
+    right: 16px;
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    background: var(--accent);
+    color: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    cursor: pointer;
+    border: none;
+  }
+
+  /* ==================== PATIENTS LIST ==================== */
+  .patients-view { padding: 16px; }
+  .patients-view h2 {
+    font-size: 20px;
+    margin-bottom: 16px;
+  }
+  .patient-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .patient-row:hover { background: rgba(255,255,255,0.1); }
+  .patient-row-info { flex: 1; }
+  .patient-row-name {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .patient-row-detail {
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .patient-row-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .icon-btn {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    border: none;
+    color: var(--text2);
+    transition: background 0.15s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.15); }
+
+  .fab {
+    position: fixed;
+    bottom: 80px;
+    right: 40px;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 300;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0,230,118,0.3);
+    border: none;
+  }
+
+  /* ==================== ADD PATIENT ==================== */
+  .add-patient { padding: 20px; }
+  .add-patient h2 { font-size: 20px; margin-bottom: 16px; }
+  .form-section {
+    margin-bottom: 16px;
+  }
+  .form-section-title {
+    font-size: 12px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .form-field label {
+    font-size: 13px;
+    color: var(--text2);
+  }
+  .form-field input, .form-field select {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+  .form-field input:focus {
+    border-color: var(--accent);
+  }
+  .save-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #000;
+    font-size: 16px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    margin-top: 12px;
+  }
+  .save-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* ==================== RECORDING HISTORY ==================== */
+  .history-view { padding: 16px; }
+  .history-view h2 { font-size: 20px; margin-bottom: 16px; }
+  .recording-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .recording-row:hover { background: rgba(255,255,255,0.1); }
+  .rec-info { flex: 1; }
+  .rec-name { font-size: 15px; font-weight: 700; }
+  .rec-mrn { font-size: 12px; color: var(--text2); }
+  .rec-date { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .rec-analysis {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .analysis-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(0,230,118,0.15);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .rec-interpretation {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .rec-icons {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+    font-size: 16px;
+  }
+  .rec-icons .ecg-icon { color: var(--green); }
+  .rec-icons .cloud-icon { color: var(--text3); }
+
+  /* ==================== SETTINGS ==================== */
+  .settings-view { padding: 16px; }
+  .settings-view h2 { font-size: 20px; margin-bottom: 16px; }
+  .settings-section {
+    margin-bottom: 16px;
+  }
+  .settings-section-title {
+    font-size: 12px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    padding-left: 4px;
+  }
+  .settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: 10px;
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+  .settings-value {
+    color: var(--text2);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .toggle-track {
+    width: 44px; height: 24px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.15);
+    position: relative;
+    cursor: pointer;
+  }
+  .toggle-track.on { background: var(--accent); }
+  .toggle-knob {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: left 0.2s;
+  }
+  .toggle-track.on .toggle-knob { left: 22px; }
+  .theme-swatch {
+    display: flex;
+    gap: 3px;
+  }
+  .theme-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+  }
+
+  /* ==================== DEVICE LIST ==================== */
+  .device-view { padding: 16px; }
+  .device-view h2 { font-size: 20px; margin-bottom: 4px; }
+  .device-subtitle { color: var(--text3); font-size: 13px; margin-bottom: 16px; }
+  .device-section-title {
+    font-size: 12px;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .device-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    background: var(--surface);
+    border-radius: 10px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    gap: 10px;
+    transition: background 0.15s;
+  }
+  .device-row:hover { background: rgba(255,255,255,0.1); }
+  .device-icon { font-size: 20px; }
+  .device-name { flex: 1; font-weight: 600; }
+  .device-label { font-size: 12px; color: var(--text3); }
+  .chevron { color: var(--text3); }
+
+  /* ==================== PATIENT SEARCH ==================== */
+  .search-view { padding: 16px; }
+  .search-view h2 { font-size: 20px; margin-bottom: 12px; }
+  .search-bar {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    margin-bottom: 12px;
+    outline: none;
+  }
+  .search-bar:focus { border-color: var(--accent); }
+  .search-patient-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: 10px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .search-patient-row:hover { background: rgba(255,255,255,0.1); }
+
+  /* ==================== PDF PREVIEW ==================== */
+  .pdf-view { padding: 16px; }
+  .pdf-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .pdf-topbar h2 { font-size: 18px; }
+  .pdf-actions { display: flex; gap: 8px; }
+  .pdf-placeholder {
+    background: #fff;
+    border-radius: 8px;
+    height: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #333;
+  }
+  .pdf-page-label {
+    font-size: 14px;
+    color: #666;
+    margin-top: 8px;
+  }
+  .pdf-ecg-preview {
+    width: 80%;
+    height: 200px;
+    background: repeating-linear-gradient(
+      90deg, #fce4ec 0px, #fce4ec 1px, transparent 1px, transparent 5px
+    ),
+    repeating-linear-gradient(
+      0deg, #fce4ec 0px, #fce4ec 1px, transparent 1px, transparent 5px
+    );
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    position: relative;
+  }
+  .pdf-header-info {
+    width: 80%;
+    text-align: left;
+    margin-bottom: 12px;
+    font-size: 11px;
+    color: #666;
+    line-height: 1.6;
+  }
+
+  /* Annotations */
+  .screen-annotation {
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.03);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-size: 12px;
+    color: var(--text3);
+    line-height: 1.6;
+  }
+  .screen-annotation strong { color: var(--text2); }
+</style>
+</head>
+<body>
+
+<h1>Medix App Prototype</h1>
+<p class="subtitle">Vital Signs Theme (Default) &middot; Click tabs to navigate between screens</p>
+
+<div class="nav-tabs">
+  <div class="nav-tab active" onclick="showScreen('dashboard')">Dashboard</div>
+  <div class="nav-tab" onclick="showScreen('ekg')">EKG View</div>
+  <div class="nav-tab" onclick="showScreen('patients')">Patients</div>
+  <div class="nav-tab" onclick="showScreen('addpatient')">Add Patient</div>
+  <div class="nav-tab" onclick="showScreen('search')">Patient Search</div>
+  <div class="nav-tab" onclick="showScreen('devices')">Device List</div>
+  <div class="nav-tab" onclick="showScreen('history')">Recording History</div>
+  <div class="nav-tab" onclick="showScreen('settings')">Settings</div>
+  <div class="nav-tab" onclick="showScreen('pdf')">PDF Preview</div>
+</div>
+
+<!-- ==================== DASHBOARD ==================== -->
+<div class="screen active" id="screen-dashboard">
+  <div class="screen-label">Dashboard &mdash; Main Hub</div>
+  <div class="dashboard">
+    <div class="dash-header">
+      <div class="settings-icon" onclick="showScreen('settings')">&#9881;</div>
+      <div class="facility-name">City General Hospital</div>
+    </div>
+    <div class="dash-tiles">
+      <div class="dash-tile ekg" onclick="showScreen('ekg')">
+        <div>
+          <div class="tile-status">
+            <span class="status-dot green"></span>
+            <span>iCV200-B3F7 Connected</span>
+          </div>
+        </div>
+        <div class="tile-title">EKG</div>
+        <div class="tile-info">Tap to start monitoring</div>
+      </div>
+      <div class="dash-tile patients" onclick="showScreen('patients')">
+        <div class="tile-info">&#128100; 12 saved</div>
+        <div class="tile-title">Patients</div>
+        <div class="tile-info">Manage patient records</div>
+      </div>
+      <div class="dash-tile history" onclick="showScreen('history')">
+        <div class="tile-info">&#128203; 8 exams &middot; Last: Mar 8</div>
+        <div class="tile-title">History</div>
+        <div class="tile-info">View past recordings</div>
+      </div>
+    </div>
+  </div>
+  <div class="screen-annotation">
+    <strong>Navigation:</strong> Settings (gear icon) &rarr; SettingsView &middot;
+    EKG tile &rarr; EKGView &middot; Patients tile &rarr; PatientsListView &middot;
+    History tile &rarr; RecordingHistoryView<br>
+    <strong>Responsive:</strong> Tiles stack vertically in portrait, horizontally in landscape.
+  </div>
+</div>
+
+<!-- ==================== EKG VIEW ==================== -->
+<div class="screen" id="screen-ekg">
+  <div class="screen-label">EKG View &mdash; Real-Time Monitoring &amp; Recording</div>
+  <div class="ekg-view" style="position:relative;">
+    <div class="ekg-topbar">
+      <div class="back-btn" onclick="showScreen('dashboard')">&#8249;</div>
+      <div class="patient-info">John Smith | MRN: 12345 | Age: 45</div>
+      <div class="hr-badge"><span class="heart">&#9829;</span> 72 bpm</div>
+      <div style="cursor:pointer;" onclick="showScreen('devices')">
+        <span class="status-dot green"></span>
+      </div>
+    </div>
+    <div class="ekg-graph">
+      <div class="ecg-wave">
+        <svg viewBox="0 0 2000 120" preserveAspectRatio="none">
+          <path d="M0,60 L50,60 L60,60 L70,55 L80,60 L100,60 L110,60 L120,20 L130,100 L140,40 L150,60 L170,60 L180,55 L200,60 L250,60 L260,60 L270,55 L280,60 L300,60 L310,60 L320,20 L330,100 L340,40 L350,60 L370,60 L380,55 L400,60 L450,60 L460,60 L470,55 L480,60 L500,60 L510,60 L520,20 L530,100 L540,40 L550,60 L570,60 L580,55 L600,60 L650,60 L660,60 L670,55 L680,60 L700,60 L710,60 L720,20 L730,100 L740,40 L750,60 L770,60 L780,55 L800,60 L850,60 L860,60 L870,55 L880,60 L900,60 L910,60 L920,20 L930,100 L940,40 L950,60 L970,60 L980,55 L1000,60" />
+        </svg>
+      </div>
+
+      <button class="layout-btn">&#9638;</button>
+
+      <div class="ekg-controls">
+        <div class="duration-picker">
+          <button class="dur-btn active">10s</button>
+          <button class="dur-btn">30s</button>
+          <button class="dur-btn">60s</button>
+          <button class="dur-btn">&infin;</button>
+        </div>
+        <button class="record-btn" id="recordBtn" onclick="toggleRecord()">
+          <span id="recordIcon">&#9210;</span>
+          <span id="recordText">Record</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="screen-annotation">
+    <strong>Flow:</strong> On appear &rarr; PatientSearchModal (if no patient) &rarr; DeviceListModal (if not connected)<br>
+    <strong>Recording:</strong> Select duration &rarr; Tap Record &rarr; Countdown &rarr; Auto-stop &rarr; Analysis &rarr; PDF generation &rarr; PDF Preview<br>
+    <strong>Controls:</strong> Lead layout picker (top-right grid icon) &middot; Duration selector (10s/30s/60s/&infin;) &middot; Heart rate display
+  </div>
+</div>
+
+<!-- ==================== PATIENTS LIST ==================== -->
+<div class="screen" id="screen-patients">
+  <div class="screen-label">Patients List &mdash; Patient Management</div>
+  <div class="patients-view">
+    <h2>Patients</h2>
+    <div class="patient-row">
+      <div class="patient-row-info">
+        <div class="patient-row-name">Smith, John</div>
+        <div class="patient-row-detail">DOB: 1980-05-12 &middot; Male &middot; MRN: 12345</div>
+      </div>
+      <div class="patient-row-actions">
+        <button class="icon-btn" title="Edit" onclick="showScreen('addpatient')">&#9998;</button>
+        <button class="icon-btn" title="Recordings" onclick="showScreen('history')">&#128203;</button>
+        <button class="icon-btn" title="Start EKG" onclick="showScreen('ekg')" style="color:var(--accent);">&#9829;</button>
+      </div>
+    </div>
+    <div class="patient-row">
+      <div class="patient-row-info">
+        <div class="patient-row-name">Johnson, Sarah</div>
+        <div class="patient-row-detail">DOB: 1992-11-03 &middot; Female &middot; MRN: 67890</div>
+      </div>
+      <div class="patient-row-actions">
+        <button class="icon-btn" title="Edit" onclick="showScreen('addpatient')">&#9998;</button>
+        <button class="icon-btn" title="Recordings" onclick="showScreen('history')">&#128203;</button>
+        <button class="icon-btn" title="Start EKG" onclick="showScreen('ekg')" style="color:var(--accent);">&#9829;</button>
+      </div>
+    </div>
+    <div class="patient-row">
+      <div class="patient-row-info">
+        <div class="patient-row-name">Williams, Robert</div>
+        <div class="patient-row-detail">DOB: 1975-08-21 &middot; Male &middot; MRN: 11223</div>
+      </div>
+      <div class="patient-row-actions">
+        <button class="icon-btn" title="Edit">&#9998;</button>
+        <button class="icon-btn" title="Recordings" onclick="showScreen('history')">&#128203;</button>
+        <button class="icon-btn" title="Start EKG" onclick="showScreen('ekg')" style="color:var(--accent);">&#9829;</button>
+      </div>
+    </div>
+  </div>
+  <div class="screen-annotation">
+    <strong>Actions per patient:</strong> Edit (pencil) &rarr; AddPatientView &middot; Recordings (clipboard) &rarr; PatientRecordingsView &middot; EKG (heart) &rarr; EKGView<br>
+    <strong>FAB:</strong> Floating + button (bottom-right) &rarr; AddPatientView
+  </div>
+</div>
+
+<!-- ==================== ADD PATIENT ==================== -->
+<div class="screen" id="screen-addpatient">
+  <div class="screen-label">Add / Edit Patient &mdash; Patient Form</div>
+  <div class="add-patient">
+    <h2>Add Patient</h2>
+    <div class="form-section">
+      <div class="form-section-title">Personal Information</div>
+      <div style="display:flex; gap:12px;">
+        <div class="form-field" style="flex:1">
+          <label>First Name</label>
+          <input type="text" placeholder="First name" value="John">
+        </div>
+        <div class="form-field" style="flex:1">
+          <label>Last Name</label>
+          <input type="text" placeholder="Last name" value="Smith">
+        </div>
+      </div>
+      <div style="display:flex; gap:12px;">
+        <div class="form-field" style="flex:1">
+          <label>Date of Birth</label>
+          <input type="date" value="1980-05-12">
+        </div>
+        <div class="form-field" style="flex:1">
+          <label>Gender</label>
+          <select>
+            <option selected>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Medical Details</div>
+      <div class="form-field">
+        <label>MRN Number</label>
+        <input type="text" placeholder="Medical Record Number" value="12345">
+      </div>
+    </div>
+    <button class="save-btn">Save Patient</button>
+  </div>
+  <div class="screen-annotation">
+    <strong>Validation:</strong> Save button disabled until First Name, Last Name, and MRN are filled.<br>
+    <strong>Edit mode:</strong> MRN field is disabled when editing an existing patient.
+  </div>
+</div>
+
+<!-- ==================== PATIENT SEARCH MODAL ==================== -->
+<div class="screen" id="screen-search">
+  <div class="screen-label">Patient Search Modal &mdash; Shown on EKG View Load</div>
+  <div class="search-view">
+    <h2>Select Patient</h2>
+    <input type="text" class="search-bar" placeholder="Search by name or MRN...">
+    <div class="search-patient-row" onclick="showScreen('ekg')">
+      <div class="patient-row-info">
+        <div class="patient-row-name">Smith, John</div>
+        <div class="patient-row-detail">MRN: 12345</div>
+      </div>
+    </div>
+    <div class="search-patient-row" onclick="showScreen('ekg')">
+      <div class="patient-row-info">
+        <div class="patient-row-name">Johnson, Sarah</div>
+        <div class="patient-row-detail">MRN: 67890</div>
+      </div>
+    </div>
+    <div class="search-patient-row" onclick="showScreen('ekg')">
+      <div class="patient-row-info">
+        <div class="patient-row-name">Williams, Robert</div>
+        <div class="patient-row-detail">MRN: 11223</div>
+      </div>
+    </div>
+  </div>
+  <div class="screen-annotation">
+    <strong>Presented as:</strong> Sheet modal on EKGView appear<br>
+    <strong>Search:</strong> Filters by lastName or MRN (case-insensitive)<br>
+    <strong>FAB:</strong> + button to add new patient inline
+  </div>
+</div>
+
+<!-- ==================== DEVICE LIST ==================== -->
+<div class="screen" id="screen-devices">
+  <div class="screen-label">Device List Modal &mdash; Bluetooth Device Selection</div>
+  <div class="device-view">
+    <h2>Connect Device</h2>
+    <p class="device-subtitle">Scanning for nearby ECG devices...</p>
+
+    <div class="device-section-title">Demo</div>
+    <div class="device-row">
+      <div class="device-icon">&#128200;</div>
+      <div class="device-name">Demo Device</div>
+      <div class="device-label">Simulated</div>
+      <div class="chevron">&#8250;</div>
+    </div>
+
+    <div class="device-section-title" style="margin-top:16px;">Nearby Devices</div>
+    <div class="device-row">
+      <div class="device-icon" style="color:var(--red);">&#9829;</div>
+      <div class="device-name">iCV200-B3F7</div>
+      <div class="chevron">&#8250;</div>
+    </div>
+    <div class="device-row">
+      <div class="device-icon" style="color:var(--red);">&#9829;</div>
+      <div class="device-name">iCV200-A1C2</div>
+      <div class="chevron">&#8250;</div>
+    </div>
+  </div>
+  <div class="screen-annotation">
+    <strong>Flow:</strong> Starts scanning on appear &rarr; Shows discovered devices &rarr; Tap to connect &rarr; Shows connecting overlay &rarr; Auto-dismisses on success<br>
+    <strong>Demo mode:</strong> Only shown if demo data is enabled in Settings
+  </div>
+</div>
+
+<!-- ==================== RECORDING HISTORY ==================== -->
+<div class="screen" id="screen-history">
+  <div class="screen-label">Recording History &mdash; All ECG Recordings</div>
+  <div class="history-view">
+    <h2>Recording History</h2>
+
+    <div class="recording-row" onclick="showScreen('pdf')">
+      <div class="rec-info">
+        <div class="rec-name">Smith, John</div>
+        <div class="rec-mrn">MRN: 12345</div>
+        <div class="rec-date">Mar 8, 2026 &middot; 2:34 PM &middot; 30s</div>
+        <div class="rec-analysis">
+          <span class="analysis-badge">&#9829; 72 bpm</span>
+          <span class="analysis-badge">QRS 88ms</span>
+          <span class="analysis-badge">QTc 412ms</span>
+        </div>
+        <div class="rec-interpretation">Normal sinus rhythm. Normal ECG.</div>
+      </div>
+      <div class="rec-icons">
+        <span class="ecg-icon">&#9740;</span>
+        <span class="cloud-icon">&#9729;</span>
+      </div>
+    </div>
+
+    <div class="recording-row" onclick="showScreen('pdf')">
+      <div class="rec-info">
+        <div class="rec-name">Johnson, Sarah</div>
+        <div class="rec-mrn">MRN: 67890</div>
+        <div class="rec-date">Mar 7, 2026 &middot; 10:15 AM &middot; 60s</div>
+        <div class="rec-analysis">
+          <span class="analysis-badge">&#9829; 85 bpm</span>
+          <span class="analysis-badge">QRS 92ms</span>
+          <span class="analysis-badge">QTc 438ms</span>
+        </div>
+        <div class="rec-interpretation">Sinus tachycardia. Borderline QTc prolongation.</div>
+      </div>
+      <div class="rec-icons">
+        <span class="ecg-icon">&#9740;</span>
+        <span class="cloud-icon" style="opacity:0.3;">&#9729;</span>
+      </div>
+    </div>
+
+    <div class="recording-row">
+      <div class="rec-info">
+        <div class="rec-name">Williams, Robert</div>
+        <div class="rec-mrn">MRN: 11223</div>
+        <div class="rec-date">Mar 6, 2026 &middot; 4:50 PM &middot; 10s</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;font-style:italic;">Analysis unavailable</div>
+      </div>
+      <div class="rec-icons">
+        <span class="cloud-icon" style="opacity:0.3;">&#9729;</span>
+      </div>
+    </div>
+  </div>
+  <div class="screen-annotation">
+    <strong>Display:</strong> Sorted newest first &middot; Shows analysis badges (HR, QRS, QTc) when analysis succeeded<br>
+    <strong>Icons:</strong> Green waveform = analysis succeeded &middot; Cloud = upload status<br>
+    <strong>Tap:</strong> Opens PDF preview (fullScreenCover)
+  </div>
+</div>
+
+<!-- ==================== SETTINGS ==================== -->
+<div class="screen" id="screen-settings">
+  <div class="screen-label">Settings &mdash; App Configuration</div>
+  <div class="settings-view">
+    <h2>Settings</h2>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Facility</div>
+      <div class="settings-row">
+        <span>Facility Name</span>
+        <span class="settings-value">City General Hospital &#8250;</span>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Device</div>
+      <div class="settings-row">
+        <span>Demo Data</span>
+        <div class="toggle-track" onclick="this.classList.toggle('on')">
+          <div class="toggle-knob"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Filters</div>
+      <div class="settings-row">
+        <span>Low-Pass Filter</span>
+        <span class="settings-value">70 Hz &#8250;</span>
+      </div>
+      <div class="settings-row">
+        <span>AC Notch Filter</span>
+        <span class="settings-value">60 Hz &#8250;</span>
+      </div>
+      <div class="settings-row">
+        <span>EMG Filter</span>
+        <span class="settings-value">Weak &#8250;</span>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Analysis</div>
+      <div class="settings-row">
+        <span>Minnesota Codes</span>
+        <div class="toggle-track" onclick="this.classList.toggle('on')">
+          <div class="toggle-knob"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Appearance</div>
+      <div class="settings-row">
+        <span>Theme</span>
+        <span class="settings-value">
+          <div class="theme-swatch">
+            <div class="theme-dot" style="background:#0B1120;"></div>
+            <div class="theme-dot" style="background:#162235;"></div>
+            <div class="theme-dot" style="background:#00E676;"></div>
+            <div class="theme-dot" style="background:#FFC107;"></div>
+            <div class="theme-dot" style="background:#FF5252;"></div>
+          </div>
+          Vital Signs &#8250;
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="screen-annotation">
+    <strong>12 themes available:</strong> Clinical White, Vital Signs (default), Surgical Suite, Radiology Dark, Pharmacy Soft, Emergency Red, Neonatal Warmth, Lab Neutrals, Cardiac Blue, Oncology Teal, Mental Health Dusk, Pathology Earth<br>
+    <strong>Demo mode:</strong> Password-protected (842784)
+  </div>
+</div>
+
+<!-- ==================== PDF PREVIEW ==================== -->
+<div class="screen" id="screen-pdf">
+  <div class="screen-label">PDF Preview &mdash; Full-Screen ECG Report</div>
+  <div class="pdf-view">
+    <div class="pdf-topbar">
+      <h2>Smith, John</h2>
+      <div class="pdf-actions">
+        <button class="icon-btn" title="Share">&#8599;</button>
+        <button class="icon-btn" onclick="showScreen('history')" title="Done">Done</button>
+      </div>
+    </div>
+    <div class="pdf-placeholder">
+      <div class="pdf-header-info">
+        <strong>ECG Report</strong><br>
+        Patient: Smith, John &middot; MRN: 12345 &middot; DOB: 05/12/1980 (45y)<br>
+        Date: 03/08/2026 14:34 &middot; Duration: 30s &middot; HR: 72 bpm<br>
+        Facility: City General Hospital<br>
+        Filters: LP 70Hz &middot; Notch 60Hz &middot; EMG Weak
+      </div>
+      <div class="pdf-ecg-preview"></div>
+      <div class="pdf-page-label">Page 1 of 4 (3 trace pages + 1 analysis summary)</div>
+    </div>
+  </div>
+  <div class="screen-annotation">
+    <strong>PDF pages:</strong> Multi-page ECG traces (10s per page) + Analysis Summary page at end<br>
+    <strong>Analysis page includes:</strong> HR, RR, QRS, PR, Pd, QT, QTc, QTcF, QTd, Axes (P/QRS/T), Voltages (RV1/RV5/SV1/SV5), Interpretation text, Minnesota codes<br>
+    <strong>Actions:</strong> ShareLink (iOS share sheet) &middot; Done (dismisses to previous screen)
+  </div>
+</div>
+
+<script>
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  // Find and activate matching tab
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    if (t.textContent.toLowerCase().replace(/\s/g,'').includes(id.replace('addpatient','addpatient'))) {
+      t.classList.add('active');
+    }
+  });
+  // Simple tab matching
+  const tabMap = {
+    dashboard: 0, ekg: 1, patients: 2, addpatient: 3,
+    search: 4, devices: 5, history: 6, settings: 7, pdf: 8
+  };
+  const tabs = document.querySelectorAll('.nav-tab');
+  if (tabMap[id] !== undefined) tabs[tabMap[id]].classList.add('active');
+}
+
+let recording = false;
+function toggleRecord() {
+  recording = !recording;
+  const btn = document.getElementById('recordBtn');
+  const icon = document.getElementById('recordIcon');
+  const text = document.getElementById('recordText');
+  if (recording) {
+    btn.classList.add('recording');
+    icon.innerHTML = '&#9632;';
+    text.textContent = '10';
+    let count = 10;
+    const timer = setInterval(() => {
+      count--;
+      text.textContent = count;
+      if (count <= 0) {
+        clearInterval(timer);
+        recording = false;
+        btn.classList.remove('recording');
+        icon.innerHTML = '&#9210;';
+        text.textContent = 'Record';
+        showScreen('pdf');
+      }
+    }, 1000);
+  }
+}
+</script>
+</body>
+</html>

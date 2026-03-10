@@ -15,6 +15,7 @@ struct DashboardView: View {
     
     @EnvironmentObject private var bt: BluetoothManager
     @EnvironmentObject private var theme: ThemeManager
+    @EnvironmentObject private var authManager: AuthManager
     @State private var showDeviceSheet = false
     @State private var goToEKG = false
 
@@ -27,79 +28,84 @@ struct DashboardView: View {
     @ViewBuilder
     private var dashboardTiles: some View {
         // EKG tile
-        VStack(spacing: 8) {
-            // Top row: connection indicator (66%) + connect/disconnect (33%)
-            GeometryReader { rowGeo in
-                let indicatorWidth = max(0, rowGeo.size.width * 0.66 - 4)
-                let buttonWidth = max(0, rowGeo.size.width * 0.34 - 4)
+        GeometryReader { tileGeo in
+            let innerHeight = tileGeo.size.height * 0.30
 
-                HStack(spacing: 8) {
-                    // Connection indicator bar
-                    HStack(spacing: 10) {
-                        Circle()
-                            .fill(bt.isConnected ? theme.statusPositive : theme.statusError)
-                            .frame(width: 20, height: 20)
-                        if bt.isConnected {
-                            Text("Connected to \(bt.connectedDeviceName ?? "Device")")
-                                .font(.subheadline)
-                                .fontWeight(.bold)
-                                .foregroundColor(theme.textOnAccent)
-                                .lineLimit(1)
-                        } else {
-                            Text("Disconnected")
-                                .font(.subheadline)
-                                .fontWeight(.bold)
-                                .foregroundColor(theme.textOnAccent)
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(width: indicatorWidth, height: rowGeo.size.height)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(theme.surface.opacity(0.3))
-                    )
+            VStack(spacing: 8) {
+                // Top row: connection indicator (66%) + connect/disconnect (33%)
+                GeometryReader { rowGeo in
+                    let indicatorWidth = max(0, rowGeo.size.width * 0.66 - 4)
+                    let buttonWidth = max(0, rowGeo.size.width * 0.34 - 4)
 
-                    // Connect / Disconnect button
-                    Button {
-                        if bt.isConnected {
-                            bt.disconnect()
-                        } else {
-                            showDeviceSheet = true
+                    HStack(spacing: 8) {
+                        // Connection indicator bar
+                        HStack(spacing: 10) {
+                            Circle()
+                                .fill(bt.isConnected ? theme.statusPositive : theme.statusError)
+                                .frame(width: 20, height: 20)
+                            if bt.isConnected {
+                                Text("Connected to \(bt.connectedDeviceName ?? "Device")")
+                                    .font(.subheadline)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(theme.textOnAccent)
+                                    .lineLimit(1)
+                            } else {
+                                Text("Disconnected")
+                                    .font(.subheadline)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(theme.textOnAccent)
+                            }
+                            Spacer()
                         }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: bt.isConnected ? "xmark" : "antenna.radiowaves.left.and.right")
-                                .font(.subheadline)
-                                .fontWeight(.bold)
-                            Text(bt.isConnected ? "Disconnect" : "Connect")
-                                .font(.caption)
-                                .fontWeight(.bold)
-                        }
-                        .foregroundColor(theme.textOnAccent)
-                        .frame(width: buttonWidth, height: rowGeo.size.height)
+                        .padding(.horizontal, 14)
+                        .frame(width: indicatorWidth, height: rowGeo.size.height)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(bt.isConnected ? theme.statusError : theme.accent)
+                                .fill(theme.surface.opacity(0.3))
                         )
+
+                        // Connect / Disconnect button
+                        Button {
+                            if bt.isConnected {
+                                bt.disconnect()
+                            } else {
+                                showDeviceSheet = true
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: bt.isConnected ? "xmark" : "antenna.radiowaves.left.and.right")
+                                    .font(.subheadline)
+                                    .fontWeight(.bold)
+                                Text(bt.isConnected ? "Disconnect" : "Connect")
+                                    .font(.caption)
+                                    .fontWeight(.bold)
+                            }
+                            .foregroundColor(theme.textOnAccent)
+                            .frame(width: buttonWidth, height: rowGeo.size.height)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(bt.isConnected ? theme.secondary : theme.accent)
+                            )
+                        }
                     }
                 }
-            }
-            .frame(height: 48)
-            .padding(.horizontal, 10)
-            .padding(.top, 10)
+                .frame(height: innerHeight)
+                .padding(.horizontal, 10)
+                .padding(.top, 10)
 
-            // EKG content – tappable to navigate
-            NavigationLink(destination: EKGView()) {
-                VStack(spacing: 10) {
-                    Text("EKG")
-                        .font(.title)
-                        .foregroundColor(theme.textOnAccent)
-                        .bold()
+                // EKG content – tappable to navigate
+                NavigationLink(destination: EKGView()) {
+                    VStack(spacing: 10) {
+                        Text("EKG")
+                            .font(.title)
+                            .foregroundColor(theme.textOnAccent)
+                            .bold()
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .padding(.bottom, 10)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                .padding(.bottom, 10)
             }
+            .frame(width: tileGeo.size.width, height: tileGeo.size.height)
         }
         .frame(minHeight: 144)
         .background(
@@ -109,37 +115,42 @@ struct DashboardView: View {
 
         // Patients tile
         NavigationLink(destination: PatientsListView()) {
-            VStack(spacing: 8) {
-                // Info bar
-                HStack(spacing: 8) {
-                    Image(systemName: "person.2.fill")
-                        .font(.caption)
-                        .foregroundColor(theme.textOnAccent)
-                    Text("\(patients.count) saved")
-                        .font(.caption)
-                        .fontWeight(.bold)
-                        .foregroundColor(theme.textOnAccent)
-                    Spacer()
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(theme.textOnAccent.opacity(0.15))
-                )
-                .padding(.horizontal, 10)
-                .padding(.top, 10)
+            GeometryReader { tileGeo in
+                let innerHeight = tileGeo.size.height * 0.30
 
-                // Patients content
-                VStack(spacing: 10) {
-                    Text("Patients")
-                        .font(.title)
-                        .foregroundColor(theme.textOnAccent)
-                        .bold()
+                VStack(spacing: 8) {
+                    // Info bar
+                    HStack(spacing: 8) {
+                        Image(systemName: "person.2.fill")
+                            .font(.caption)
+                            .foregroundColor(theme.textOnAccent)
+                        Text("\(patients.count) saved")
+                            .font(.caption)
+                            .fontWeight(.bold)
+                            .foregroundColor(theme.textOnAccent)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: innerHeight)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(theme.textOnAccent.opacity(0.15))
+                    )
+                    .padding(.horizontal, 10)
+                    .padding(.top, 10)
+
+                    // Patients content
+                    VStack(spacing: 10) {
+                        Text("Patients")
+                            .font(.title)
+                            .foregroundColor(theme.textOnAccent)
+                            .bold()
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .padding(.bottom, 10)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                .padding(.bottom, 10)
+                .frame(width: tileGeo.size.width, height: tileGeo.size.height)
             }
             .frame(minHeight: 120)
             .background(
@@ -150,43 +161,48 @@ struct DashboardView: View {
 
         // Recording History tile
         NavigationLink(destination: RecordingHistoryView()) {
-            VStack(spacing: 8) {
-                // Info bar
-                HStack(spacing: 8) {
-                    Image(systemName: "doc.text.fill")
-                        .font(.caption)
-                        .foregroundColor(theme.textOnAccent)
-                    Text("\(recordings.count) exam\(recordings.count == 1 ? "" : "s") saved")
-                        .font(.caption)
-                        .fontWeight(.bold)
-                        .foregroundColor(theme.textOnAccent)
-                    if let lastDate = recordings.first?.recordingDate {
-                        Text("- Last: \(lastDate, style: .date)")
-                            .font(.caption)
-                            .foregroundColor(theme.textOnAccent.opacity(0.7))
-                            .lineLimit(1)
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(theme.textOnAccent.opacity(0.15))
-                )
-                .padding(.horizontal, 10)
-                .padding(.top, 10)
+            GeometryReader { tileGeo in
+                let innerHeight = tileGeo.size.height * 0.30
 
-                // Recording History content
-                VStack(spacing: 10) {
-                    Text("Recording History")
-                        .font(.title)
-                        .foregroundColor(theme.textOnAccent)
-                        .bold()
+                VStack(spacing: 8) {
+                    // Info bar
+                    HStack(spacing: 8) {
+                        Image(systemName: "doc.text.fill")
+                            .font(.caption)
+                            .foregroundColor(theme.textOnAccent)
+                        Text("\(recordings.count) exam\(recordings.count == 1 ? "" : "s") saved")
+                            .font(.caption)
+                            .fontWeight(.bold)
+                            .foregroundColor(theme.textOnAccent)
+                        if let lastDate = recordings.first?.recordingDate {
+                            Text("- Last: \(lastDate, style: .date)")
+                                .font(.caption)
+                                .foregroundColor(theme.textOnAccent.opacity(0.7))
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: innerHeight)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(theme.textOnAccent.opacity(0.15))
+                    )
+                    .padding(.horizontal, 10)
+                    .padding(.top, 10)
+
+                    // Recording History content
+                    VStack(spacing: 10) {
+                        Text("Recording History")
+                            .font(.title)
+                            .foregroundColor(theme.textOnAccent)
+                            .bold()
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .padding(.bottom, 10)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                .padding(.bottom, 10)
+                .frame(width: tileGeo.size.width, height: tileGeo.size.height)
             }
             .frame(minHeight: 120)
             .background(
@@ -204,29 +220,41 @@ struct DashboardView: View {
                 let isLandscape = geo.size.width > geo.size.height
 
                 VStack(spacing: 20) {
-                    // Header tile: settings + facility name
-                    NavigationLink(destination: SettingsView()) {
-                        HStack {
-                            Image(systemName: "gearshape.fill")
-                                .font(.title2)
-                                .foregroundColor(theme.textOnAccent)
+                    // Header tile: settings + facility name + logout
+                    HStack(spacing: 0) {
+                        NavigationLink(destination: SettingsView()) {
+                            HStack {
+                                Image(systemName: "gearshape.fill")
+                                    .font(.title2)
+                                    .foregroundColor(theme.textOnAccent)
 
-                            Spacer()
+                                Spacer()
 
-                            Text(theme.facilityName.isEmpty ? "Medix" : theme.facilityName)
-                                .font(.title2)
-                                .bold()
-                                .foregroundColor(theme.textOnAccent)
+                                Text(theme.facilityName.isEmpty ? "Medix" : theme.facilityName)
+                                    .font(.title2)
+                                    .bold()
+                                    .foregroundColor(theme.textOnAccent)
 
-                            Spacer()
+                                Spacer()
+                            }
                         }
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 16)
-                        .background(
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(theme.surface)
-                        )
+
+                        if authManager.loginEnabled {
+                            Button {
+                                authManager.logout()
+                            } label: {
+                                Image(systemName: "rectangle.portrait.and.arrow.right")
+                                    .font(.title3)
+                                    .foregroundColor(theme.textOnAccent.opacity(0.7))
+                            }
+                        }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 16)
+                    .background(
+                        RoundedRectangle(cornerRadius: 20)
+                            .fill(theme.surface)
+                    )
 
                     if isLandscape {
                         HStack(spacing: 20) {
@@ -237,9 +265,8 @@ struct DashboardView: View {
                         VStack(spacing: 20) {
                             dashboardTiles
                         }
+                        .frame(maxHeight: .infinity)
                     }
-
-                    Spacer(minLength: 0)
                 }
                 .padding()
             }
@@ -313,6 +340,7 @@ struct IconButton: View {
 struct SettingsView: View {
     @EnvironmentObject private var theme: ThemeManager
     @EnvironmentObject private var bt: BluetoothManager
+    @EnvironmentObject private var authManager: AuthManager
     @State private var showFacilityName = false
     @State private var showAppearancePicker = false
     @State private var showLowPassPicker = false
@@ -463,6 +491,29 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, 4)
                 }
+            }
+
+            // MARK: - Account
+            Section("Account") {
+                Toggle(isOn: Binding(
+                    get: { authManager.loginEnabled },
+                    set: { authManager.loginEnabled = $0 }
+                )) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "lock.shield")
+                            .foregroundColor(.secondary)
+                            .frame(width: 24)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Login Required")
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                            Text(authManager.loginEnabled ? "Enabled" : "Disabled")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+                .tint(theme.accent)
             }
         }
         .navigationTitle("Settings")
